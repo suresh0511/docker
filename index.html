@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XOXO Game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #1e1b4b, #312e81 50%, #4c1d95);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #f5f3ff;
+    padding: 20px;
+  }
+
+  .container {
+    text-align: center;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 24px;
+    padding: 32px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(8px);
+    width: 100%;
+    max-width: 420px;
+  }
+
+  h1 {
+    font-size: 2.4rem;
+    letter-spacing: 4px;
+    margin-bottom: 6px;
+    background: linear-gradient(90deg, #f472b6, #facc15);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .subtitle {
+    font-size: 0.9rem;
+    opacity: 0.7;
+    margin-bottom: 20px;
+  }
+
+  .scoreboard {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .score {
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 14px;
+    padding: 10px 6px;
+    border: 2px solid transparent;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .score.active { border-color: #facc15; transform: translateY(-2px); }
+
+  .score .label { font-size: 0.75rem; text-transform: uppercase; opacity: 0.7; letter-spacing: 1px; }
+  .score .value { font-size: 1.6rem; font-weight: 700; }
+  .score.x .value { color: #f472b6; }
+  .score.o .value { color: #38bdf8; }
+
+  .status {
+    font-size: 1.1rem;
+    min-height: 1.6em;
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 12px;
+    border-radius: 18px;
+    margin: 0 auto 24px;
+    width: 100%;
+    max-width: 320px;
+    aspect-ratio: 1 / 1;
+  }
+
+  .cell {
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    border-radius: 14px;
+    font-size: 3rem;
+    font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.15s;
+    user-select: none;
+  }
+
+  .cell:hover:not(:disabled) { background: rgba(255, 255, 255, 0.18); transform: scale(1.03); }
+  .cell:disabled { cursor: default; }
+  .cell.x { color: #f472b6; text-shadow: 0 0 16px rgba(244, 114, 182, 0.6); }
+  .cell.o { color: #38bdf8; text-shadow: 0 0 16px rgba(56, 189, 248, 0.6); }
+  .cell.win { background: rgba(250, 204, 21, 0.35); animation: pulse 0.8s infinite alternate; }
+
+  @keyframes pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.07); }
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  button.btn {
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    color: #1e1b4b;
+    background: linear-gradient(90deg, #f472b6, #facc15);
+    box-shadow: 0 6px 18px rgba(244, 114, 182, 0.3);
+    transition: transform 0.15s;
+  }
+
+  button.btn:hover { transform: translateY(-2px); }
+  button.btn.secondary {
+    background: rgba(255, 255, 255, 0.12);
+    color: #f5f3ff;
+    box-shadow: none;
+  }
+
+  .mode-toggle {
+    margin-top: 18px;
+    font-size: 0.85rem;
+    opacity: 0.8;
+  }
+
+  .mode-toggle label { cursor: pointer; margin: 0 8px; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>XOXO</h1>
+    <p class="subtitle">Classic Tic-Tac-Toe</p>
+
+    <div class="scoreboard">
+      <div class="score x" id="scoreX">
+        <div class="label">Player X</div>
+        <div class="value" id="winsX">0</div>
+      </div>
+      <div class="score" id="scoreDraw">
+        <div class="label">Draws</div>
+        <div class="value" id="draws">0</div>
+      </div>
+      <div class="score o" id="scoreO">
+        <div class="label">Player O</div>
+        <div class="value" id="winsO">0</div>
+      </div>
+    </div>
+
+    <div class="status" id="status">X's turn</div>
+
+    <div class="board" id="board"></div>
+
+    <div class="controls">
+      <button class="btn" id="resetBtn">New Round</button>
+      <button class="btn secondary" id="resetScoresBtn">Reset Scores</button>
+    </div>
+
+    <div class="mode-toggle">
+      <label><input type="radio" name="mode" value="pvp" checked> Two Players</label>
+      <label><input type="radio" name="mode" value="ai"> vs Computer</label>
+    </div>
+  </div>
+
+  <script>
+    const WIN_LINES = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    const boardEl = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+    const winsXEl = document.getElementById("winsX");
+    const winsOEl = document.getElementById("winsO");
+    const drawsEl = document.getElementById("draws");
+    const scoreXEl = document.getElementById("scoreX");
+    const scoreOEl = document.getElementById("scoreO");
+
+    let board = Array(9).fill("");
+    let currentPlayer = "X";
+    let gameOver = false;
+    let scores = { X: 0, O: 0, draw: 0 };
+    let vsComputer = false;
+
+    function createBoard() {
+      boardEl.innerHTML = "";
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement("button");
+        cell.className = "cell";
+        cell.dataset.index = i;
+        cell.setAttribute("aria-label", "Cell " + (i + 1));
+        cell.addEventListener("click", () => handleMove(i));
+        boardEl.appendChild(cell);
+      }
+    }
+
+    function handleMove(index) {
+      if (gameOver || board[index] !== "") return;
+      if (vsComputer && currentPlayer === "O") return;
+
+      placeMark(index, currentPlayer);
+
+      const result = checkResult();
+      if (result) {
+        endGame(result);
+        return;
+      }
+
+      currentPlayer = currentPlayer === "X" ? "O" : "X";
+      updateStatus();
+
+      if (vsComputer && currentPlayer === "O" && !gameOver) {
+        setTimeout(computerMove, 450);
+      }
+    }
+
+    function placeMark(index, player) {
+      board[index] = player;
+      const cell = boardEl.children[index];
+      cell.textContent = player;
+      cell.classList.add(player.toLowerCase());
+      cell.disabled = true;
+    }
+
+    function checkResult() {
+      for (const line of WIN_LINES) {
+        const [a, b, c] = line;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { winner: board[a], line };
+        }
+      }
+      if (board.every(cell => cell !== "")) return { winner: null };
+      return null;
+    }
+
+    function endGame(result) {
+      gameOver = true;
+      if (result.winner) {
+        scores[result.winner]++;
+        result.line.forEach(i => boardEl.children[i].classList.add("win"));
+        statusEl.textContent = (vsComputer && result.winner === "O")
+          ? "Computer wins! 🤖"
+          : "Player " + result.winner + " wins! 🎉";
+      } else {
+        scores.draw++;
+        statusEl.textContent = "It's a draw! 🤝";
+      }
+      updateScoreboard();
+    }
+
+    function updateStatus() {
+      if (vsComputer && currentPlayer === "O") {
+        statusEl.textContent = "Computer is thinking...";
+      } else {
+        statusEl.textContent = currentPlayer + "'s turn";
+      }
+      scoreXEl.classList.toggle("active", currentPlayer === "X");
+      scoreOEl.classList.toggle("active", currentPlayer === "O");
+    }
+
+    function updateScoreboard() {
+      winsXEl.textContent = scores.X;
+      winsOEl.textContent = scores.O;
+      drawsEl.textContent = scores.draw;
+      scoreXEl.classList.remove("active");
+      scoreOEl.classList.remove("active");
+    }
+
+    function resetRound() {
+      board = Array(9).fill("");
+      currentPlayer = "X";
+      gameOver = false;
+      createBoard();
+      updateStatus();
+    }
+
+    /* ---------- Computer opponent ---------- */
+    function computerMove() {
+      if (gameOver) return;
+      const index = bestMove();
+      handleMove(index);
+    }
+
+    function bestMove() {
+      // Win if possible, block opponent, else use minimax for perfect play
+      let bestScore = -Infinity;
+      let move = -1;
+      for (let i = 0; i < 9; i++) {
+        if (board[i] !== "") continue;
+        board[i] = "O";
+        const score = minimax(board, 0, false);
+        board[i] = "";
+        if (score > bestScore) {
+          bestScore = score;
+          move = i;
+        }
+      }
+      return move;
+    }
+
+    function minimax(state, depth, isMax) {
+      const winner = getWinner(state);
+      if (winner === "O") return 10 - depth;
+      if (winner === "X") return depth - 10;
+      if (state.every(c => c !== "")) return 0;
+
+      if (isMax) {
+        let best = -Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (state[i] !== "") continue;
+          state[i] = "O";
+          best = Math.max(best, minimax(state, depth + 1, false));
+          state[i] = "";
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (state[i] !== "") continue;
+          state[i] = "X";
+          best = Math.min(best, minimax(state, depth + 1, true));
+          state[i] = "";
+        }
+        return best;
+      }
+    }
+
+    function getWinner(state) {
+      for (const [a, b, c] of WIN_LINES) {
+        if (state[a] && state[a] === state[b] && state[a] === state[c]) {
+          return state[a];
+        }
+      }
+      return null;
+    }
+
+    /* ---------- Controls ---------- */
+    document.getElementById("resetBtn").addEventListener("click", resetRound);
+
+    document.getElementById("resetScoresBtn").addEventListener("click", () => {
+      scores = { X: 0, O: 0, draw: 0 };
+      updateScoreboard();
+      resetRound();
+    });
+
+    document.querySelectorAll('input[name="mode"]').forEach(radio => {
+      radio.addEventListener("change", e => {
+        vsComputer = e.target.value === "ai";
+        resetRound();
+      });
+    });
+
+    // Keyboard support: press 1-9 to place mark (numpad layout)
+    document.addEventListener("keydown", e => {
+      const map = { "1": 6, "2": 7, "3": 8, "4": 3, "5": 4, "6": 5, "7": 0, "8": 1, "9": 2 };
+      if (map[e.key] !== undefined) handleMove(map[e.key]);
+      if (e.key.toLowerCase() === "r") resetRound();
+    });
+
+    createBoard();
+    updateStatus();
+    updateScoreboard();
+  </script>
+</body>
+</html>
